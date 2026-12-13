@@ -38,7 +38,7 @@ def assert_invalid_value(
     ["", "value", " padded ", "TRUE", "1.5", "multi\nline", "\t"],
 )
 def test_to_str_returns_the_raw_value(raw: str) -> None:
-    assert to_str(raw, variable_name=VARIABLE) == raw
+    assert to_str(raw) == raw
 
 
 # --------------------------------------------------------------------------
@@ -139,6 +139,17 @@ def test_to_int_rejects_other_values(raw: str) -> None:
     with pytest.raises(YilyError) as excinfo:
         to_int(raw, variable_name=VARIABLE)
     assert_invalid_value(excinfo, "int")
+
+
+def test_to_int_handles_long_digit_runs() -> None:
+    # CPython caps int() at 4300 digits, so padding is stripped and the
+    # length is checked before converting.
+    assert to_int("0" * 5000 + "1", variable_name=VARIABLE) == 1
+    assert to_int("-" + "0" * 5000 + "42", variable_name=VARIABLE) == -42
+    for raw in ["9" * 5000, "1" + "0" * 30]:
+        with pytest.raises(YilyError) as excinfo:
+            to_int(raw, variable_name=VARIABLE)
+        assert_invalid_value(excinfo, "int")
 
 
 # --------------------------------------------------------------------------
